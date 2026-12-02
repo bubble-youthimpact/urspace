@@ -605,7 +605,7 @@ window.URS_I18N = {
     "cs.noReportBody": "이 사업의 전체 분석을 준비하고 있습니다. 그동안 개요, 결과, 교훈 탭에서 핵심 내용을 확인하세요.",
     "cs.readLessons": "교훈 보기",
     "cs.prev": "이전 사례", "cs.next": "다음 사례",
-    "cs.langNote": "사례 내용은 현재 영어로 제공됩니다.",
+    "cs.langNote": "",
 
     "nav.profile": "내 프로필",
     "profile.title": "내 프로필",

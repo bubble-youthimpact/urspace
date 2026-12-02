@@ -44,7 +44,10 @@
     return '<section class="pb-sec' + (cls ? " " + cls : "") + '"><h2><span>' + n + "</span>" + esc(t("pb.s." + key)) + "</h2>" + inner + "</section>";
   }
 
-  function docHTML(b) {
+  function docHTML(b0) {
+    var KO = window.URS_BRIEFS_KO || {}, CKO = window.URS_CASES_KO || {};
+    var b = lang() === "ko" && KO[b0.id] ? Object.assign({}, b0, KO[b0.id]) : b0;
+    function cname(c) { return lang() === "ko" && CKO[c] ? CKO[c].name : c; }
     var head =
       '<header class="pb-head">' +
         '<div class="pb-label"><span>URSPACE · ' + esc(t("pb.no", { n: b.no })) + "</span><span>" + esc(b.updated) + "</span></div>" +
@@ -74,7 +77,7 @@
     }).join("") + "</p>";
     var sorted = b.cases.slice().sort(function (a, c) { return ORDER.indexOf(CASES[a]) - ORDER.indexOf(CASES[c]); });
     var cl = '<ul class="pb-cases">' + sorted.map(function (c) {
-      return '<li><i class="ob-' + (CASES[c] || "mixed") + '" aria-hidden="true"></i><a href="' + caseLink(c) + '">' + esc(c) + "</a></li>";
+      return '<li><i class="ob-' + (CASES[c] || "mixed") + '" aria-hidden="true"></i><a href="' + caseLink(c) + '">' + esc(cname(c)) + "</a></li>";
     }).join("") + "</ul>";
     var tl = '<figure class="pb-fig"><figcaption>' + esc(t("pb.dOutcomes", { n: total })) + "</figcaption>" + bar + legend + cl + "</figure>";
     var gc = '<figure class="pb-fig"><figcaption>' + esc(t("pb.dGains")) + '</figcaption><div class="pb-gc">' +

@@ -23,6 +23,11 @@
     { en: "Oceania", ko: "오세아니아", re: /australia|zealand/i }
   ];
   function L(o) { return o[URS.lang()] || o.en; }
+  // Korean text for each case lives in data-cases-ko.js, keyed by the English name
+  var KO = window.URS_CASES_KO || {};
+  function V(d) { return URS.lang() === "ko" && KO[d.name] ? Object.assign({}, d, KO[d.name]) : d; }
+  var BKO = window.URS_BRIEFS_KO || {};
+  function VB(b) { return URS.lang() === "ko" && BKO[b.id] ? Object.assign({}, b, BKO[b.id]) : b; }
 
   DATA.forEach(function (d, i) {
     d.id = i;
@@ -34,7 +39,9 @@
     var r = REGIONS.filter(function (rg) { return rg.re.test(d.location); })[0]; d.region = r ? r.en : "Other";
     d.isKorea = /korea/i.test(d.location);
     d.tags = (d.type || "").split("/").map(function (s) { return s.trim(); }).filter(Boolean);
-    d.hay = [d.name, d.location, d.type, d.agency, d.stakeholders, d.problem, d.goal, d.policy, d.funding].join(" ").toLowerCase();
+    var k = KO[d.name] || {};
+    d.hay = [d.name, d.location, d.type, d.agency, d.stakeholders, d.problem, d.goal, d.policy, d.funding,
+      k.name, k.location, k.type, k.agency, k.stakeholders, k.problem, k.goal, k.policy, k.funding].join(" ").toLowerCase();
   });
   function outcomeLabel(d) {
     if (URS.lang() === "en") return d.outcome ? d.outcome.replace("(Initial)", "(initially)") : "Success";
@@ -73,7 +80,7 @@
     });
     var s = state.sort;
     list.sort(function (a, b) {
-      if (s === "name") return a.name.localeCompare(b.name);
+      if (s === "name") return V(a).name.localeCompare(V(b).name, URS.lang());
       if (s === "report") return (b.report ? 1 : 0) - (a.report ? 1 : 0) || (a.year || 0) - (b.year || 0);
       return s === "year-desc" ? (b.year || 0) - (a.year || 0) : (a.year || 0) - (b.year || 0);
     });
@@ -82,12 +89,13 @@
 
   /* ---------- Cards ---------- */
   var check = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
-  function card(d) {
+  function card(d0) {
+    var d = V(d0), tags = (d.type || "").split("/").map(function (s) { return s.trim(); }).filter(Boolean);
     return '<button type="button" class="cs-case o-' + short[d.o] + '" data-id="' + d.id + '">' +
       '<div class="cs-case-top"><span class="cs-badge b-' + short[d.o] + '">' + esc(outcomeLabel(d)) + '</span><span class="cs-year">' + (d.year ? esc(t("cs.began", { y: d.year })) : "") + "</span></div>" +
       "<h3>" + esc(d.name) + '</h3><div class="cs-loc">' + esc(d.location) + "</div>" +
       '<p class="cs-sum">' + esc(d.problem || d.goal) + "</p>" +
-      '<div class="cs-tags">' + d.tags.slice(0, 3).map(function (x) { return '<span class="cs-tag">' + esc(x) + "</span>"; }).join("") + "</div>" +
+      '<div class="cs-tags">' + tags.slice(0, 3).map(function (x) { return '<span class="cs-tag">' + esc(x) + "</span>"; }).join("") + "</div>" +
       '<div class="cs-case-foot">' + (d.report ? '<span class="cs-has-report">' + check + esc(t("cs.hasReport")) + "</span>" : '<span class="cs-no-report">' + esc(t("cs.summary")) + "</span>") +
       '<span class="cs-open">' + esc(t("cs.read")) + "</span></div></button>";
   }
@@ -133,9 +141,10 @@
       var b = document.createElement("button");
       b.type = "button"; b.className = "cs-dot o-" + p.d.o; b.dataset.id = p.d.id;
       b.style.left = p.x + "px"; b.style.bottom = (34 + p.r * 22) + "px";
-      b.setAttribute("aria-label", p.d.name + ", " + p.d.year + ", " + outcomeLabel(p.d));
+      b.setAttribute("aria-label", V(p.d).name + ", " + p.d.year + ", " + outcomeLabel(p.d));
       var show = function () {
-        tip.innerHTML = esc(p.d.name) + "<small>" + esc(p.d.location) + ", " + p.d.year + "</small>";
+        var v = V(p.d);
+        tip.innerHTML = esc(v.name) + "<small>" + esc(v.location) + ", " + p.d.year + "</small>";
         tip.style.left = Math.min(Math.max(p.x, 90), W - 90) + "px"; tip.style.top = (H - (34 + p.r * 22) - 56) + "px"; tip.classList.add("on");
       };
       var hide = function () { tip.classList.remove("on"); };
@@ -152,7 +161,8 @@
   function fact(label, val, wide) { return val ? '<div class="cs-fact' + (wide ? " wide" : "") + '"><dt>' + esc(label) + "</dt><dd>" + esc(val) + "</dd></div>" : ""; }
   function block(h, txt) { return txt ? '<div class="cs-block"><h4>' + esc(h) + "</h4><p>" + esc(txt) + "</p></div>" : ""; }
 
-  function body(d) {
+  function body(d0) {
+    var d = V(d0);
     if (tab === "overview") return '<dl class="cs-facts">' +
         fact(t("cs.fLocation"), d.location) + fact(t("cs.fTimeline"), d.timeline) +
         fact(t("cs.fAgency"), d.agency, true) + fact(t("cs.fStake"), d.stakeholders, true) +
@@ -162,7 +172,8 @@
         '<div class="cs-vbox cs-v-pos"><h4>' + esc(t("cs.good")) + "</h4><p>" + esc(d.positive || t("cs.notRecorded")) + "</p></div>" +
         '<div class="cs-vbox cs-v-neg"><h4>' + esc(t("cs.bad")) + "</h4><p>" + esc(d.negative || t("cs.notRecorded")) + "</p></div></div>" +
       block(t("cs.community"), d.community) + block(t("cs.mistakes"), d.mistakes);
-    var brief = (window.URS_BRIEFS || []).filter(function (b) { return (b.cases || []).indexOf(d.name) >= 0; })[0];
+    var brief = (window.URS_BRIEFS || []).filter(function (b) { return (b.cases || []).indexOf(d0.name) >= 0; })[0];
+    if (brief) brief = VB(brief);
     var briefLink = brief ? '<a class="cs-brief-link" href="case-studies.html?brief=' + encodeURIComponent(brief.id) + '"><span><b>' + esc(t("cs.briefTitle")) + ": " + esc(brief.title) + "</b>" + esc(t("cs.briefBody")) + "</span>" +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>' : "";
     if (tab === "lessons") return briefLink + (d.recommendation ? '<div class="cs-callout"><h4>' + esc(t("cs.reco")) + "</h4><p>" + esc(d.recommendation) + "</p></div>" : "") +
@@ -185,16 +196,16 @@
       var h = head ? "<h3>" + esc(head) + "</h3>" : "";
       if (/^sources$/i.test(head))
         return '<section class="cs-sources">' + h + "<ol>" + lines.map(function (l) { return "<li>" + linkify(l) + "</li>"; }).join("") + "</ol></section>";
-      if (/^overall assessment$/i.test(head))
+      if (/^(overall assessment|종합 평가)$/i.test(head))
         return '<div class="cs-callout cs-overall">' + "<h4>" + esc(head) + "</h4>" + lines.map(function (l) { return "<p>" + linkify(l) + "</p>"; }).join("") + "</div>";
-      if (/^evidence limitations$/i.test(head))
+      if (/^(evidence limitations|근거의 한계)$/i.test(head))
         return '<div class="cs-limits">' + "<h4>" + esc(head) + "</h4>" + lines.map(function (l) { return "<p>" + linkify(l) + "</p>"; }).join("") + "</div>";
       return h + lines.map(function (l) { return "<p>" + linkify(l) + "</p>"; }).join("");
     }).join("") + "</div>";
   }
 
   function paint() {
-    var d = DATA[openId];
+    var d = V(DATA[openId]);
     $("cs-dbadge").innerHTML = '<span class="cs-badge b-' + short[d.o] + '">' + esc(outcomeLabel(d)) + "</span>";
     $("cs-dtitle").textContent = d.name;
     $("cs-dsub").textContent = d.location + (d.timeline ? "  |  " + d.timeline : "");
@@ -202,7 +213,7 @@
       b.setAttribute("aria-selected", b.dataset.t === tab ? "true" : "false");
       if (b.dataset.t === "report") b.textContent = t(d.report ? "cs.tabReport" : "cs.tabReportSoon");
     });
-    $("cs-dbody").innerHTML = body(d);
+    $("cs-dbody").innerHTML = body(DATA[openId]);
     $("cs-dbody").scrollTop = 0;
     var idx = current.findIndex(function (x) { return x.id === openId; });
     $("cs-prev").disabled = idx <= 0; $("cs-next").disabled = idx < 0 || idx >= current.length - 1;
@@ -289,8 +300,8 @@
       }).join("");
       return '<a class="cs-brief" data-brief="' + esc(b.id) + '" href="case-studies.html?brief=' + encodeURIComponent(b.id) + '">' +
         '<span class="cs-brief-no">' + esc(b.no) + "</span>" +
-        '<span class="cs-brief-t">' + esc(b.title) + "</span>" +
-        '<span class="cs-brief-s">' + esc(firstSentence(b.summary)) + "</span>" +
+        '<span class="cs-brief-t">' + esc(VB(b).title) + "</span>" +
+        '<span class="cs-brief-s">' + esc(firstSentence(VB(b).summary)) + "</span>" +
         '<span class="cs-brief-m"><span>' + esc(t("cs.briefCases", { n: b.cases.length })) + '</span><span class="cs-brief-bar" aria-hidden="true">' + bar + "</span>" +
         '<span class="cs-brief-go">' + esc(t("cs.briefRead")) + "</span></span></a>";
     }).join("");
